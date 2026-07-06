@@ -8,15 +8,16 @@ import type {
   ScheduleTotals,
   Strategy,
 } from "./types";
-import { toDec } from "./money";
-import { addMonthsISO } from "./date";
+import { toDec, sanitizeMoneyInput } from "./money";
+import { addMonthsISO, parseDate } from "./date";
 import { generateBaseline, generateSchedule } from "./loan-engine";
-import { breakEven, computeSavings } from "./metrics-engine";
+import { computeSavings } from "./metrics-engine";
 
 /**
- * Scenario engine (PRD §14, §17).
+ * Scenario engine (PRD §14).
  * Turns a repayment strategy into concrete early repayments, runs scenarios, and
- * compares them side-by-side. Also hosts the recommendation logic (PRD §17). Pure.
+ * compares them side-by-side. Pure. Recommendation logic (PRD §17) lives in
+ * `recommendation-engine.ts`.
  */
 
 /** Materialize a strategy into early repayments for the given loan. */
@@ -31,22 +32,67 @@ export function buildRepayments(
     case "none":
       return [];
 
+    case "fixed-monthly": {
+      // Borrower pays a fixed total each month; the surplus over the bank's
+      // scheduled payment becomes extra principal. Reference the no-prepayment
+      // baseline for the bank's scheduled amount (PRD §14).
+      const target = toDec(strategy.monthlyPayment ?? "0");
+      if (target.lte(0)) return [];
+      const baseline = generateBaseline(config);
+      for (const row of baseline.rows) {
+        const surplus = target.minus(toDec(row.scheduledPayment));
+        if (surplus.gt("0.005")) {
+          out.push({
+            id: `monthly-${row.month}`,
+            date: row.paymentDate,
+            amount: surplus.toFixed(),
+            note: `Trả cố định ${target.toFixed()}/tháng`,
+          });
+        }
+      }
+      return out;
+    }
+
     case "fixed-annual": {
       const amount = strategy.amount ?? "0";
       if (toDec(amount).lte(0)) return [];
-      for (let year = 1; year * 12 <= totalMonths; year++) {
+      // Honor the chosen month-of-year (1–12): place each year's payment in
+      // that calendar month rather than always at the loan's anniversary.
+      // monthOffsetWithinYear is the count of months from the loan's start
+      // month to the chosen month, normalized to 1–12 so picking the start
+      // month itself preserves the original "anniversary" behavior (12).
+      // strategy.month === undefined also preserves the original behavior.
+      let monthOffsetWithinYear = 12;
+      if (strategy.month !== undefined) {
+        const startMonth = parseDate(config.startDate).getMonth() + 1; // 1–12
+        const raw = (strategy.month - startMonth + 12) % 12;
+        monthOffsetWithinYear = raw === 0 ? 12 : raw;
+      }
+      for (let year = 1; ; year++) {
+        const monthsToAdd = (year - 1) * 12 + monthOffsetWithinYear;
+        if (monthsToAdd > totalMonths) break;
         out.push({
           id: `fixed-${year}`,
-          date: addMonthsISO(config.startDate, year * 12),
+          date: addMonthsISO(config.startDate, monthsToAdd),
           amount,
-          note: `Annual repayment Y${year}`,
+          note: `Trả góp hàng năm N${year}`,
         });
       }
       return out;
     }
 
-    case "bonus":
-      return strategy.repayments ?? [];
+    case "bonus": {
+      // Keep only rows with a date and a positive, parseable amount; sanitize
+      // amounts so dot/comma-formatted input (e.g. 100.000.000) is honored.
+      const result: EarlyRepayment[] = [];
+      for (const r of strategy.repayments ?? []) {
+        const clean = sanitizeMoneyInput(r.amount ?? "");
+        if (r.date && clean && toDec(clean).gt(0)) {
+          result.push({ ...r, amount: clean });
+        }
+      }
+      return result;
+    }
 
     case "threshold": {
       const monthly = toDec(strategy.monthlySavings ?? "0");
@@ -60,7 +106,7 @@ export function buildRepayments(
             id: `threshold-${m}`,
             date: addMonthsISO(config.startDate, m),
             amount: threshold.toFixed(),
-            note: `Savings exceeded ${threshold.toFixed()}`,
+            note: `Tiết kiệm vượt ${threshold.toFixed()}`,
           });
           accrued = accrued.minus(threshold);
         }
@@ -77,7 +123,7 @@ export function buildRepayments(
           id: "lump",
           date: addMonthsISO(config.startDate, years * 12),
           amount,
-          note: `Lump sum after ${years}y`,
+          note: `Trả một lần sau ${years} năm`,
         },
       ];
     }
@@ -118,45 +164,4 @@ export function compareScenarios(
     };
   });
   return { baseline, results };
-}
-
-// ----- Recommendation (PRD §17) -----
-export interface Recommendation {
-  recommended: boolean;
-  headline: string;
-  reasons: string[];
-}
-
-/**
- * Generate an early-repayment recommendation from a baseline/optimized pair.
- * Recommends when net savings are positive AND a break-even point exists; flags
- * "penalty too high / break-even too far" otherwise.
- */
-export function recommendEarlyRepayment(
-  baseline: Schedule,
-  optimized: Schedule,
-): Recommendation {
-  const savings = computeSavings(baseline, optimized);
-  const be = breakEven(baseline, optimized);
-  const netSavings = toDec(savings.netSavings);
-  const penaltyPaid = toDec(savings.penaltyPaid);
-
-  const reasons = [
-    `Penalty paid: ${savings.penaltyPaid}`,
-    `Interest saved: ${savings.interestSaved}`,
-    `Net savings: ${savings.netSavings}`,
-    be.months !== null ? `Break-even: ${be.months} months` : `Break-even: never`,
-    `Loan shortened by ${savings.monthsReduced} months`,
-  ];
-
-  const recommended = netSavings.gt(0) && be.months !== null;
-  return {
-    recommended,
-    headline: recommended
-      ? "Early repayment is recommended."
-      : penaltyPaid.gt(0) && netSavings.lte(0)
-        ? "Early repayment is NOT recommended. Penalty outweighs interest saved."
-        : "Early repayment is NOT recommended.",
-    reasons,
-  };
 }

@@ -32,7 +32,9 @@ describe("money helpers", () => {
 
   it("sanitizeMoneyInput strips separators, preserves decimals, no float drift", () => {
     expect(sanitizeMoneyInput("1,000,000")).toBe("1000000");
-    expect(sanitizeMoneyInput("123.456789")).toBe("123.456789"); // no rounding
+    expect(sanitizeMoneyInput("100.000.000")).toBe("100000000"); // vi thousands dots
+    expect(sanitizeMoneyInput("123.456789")).toBe("123.456789"); // genuine decimal kept
+    expect(sanitizeMoneyInput("6.8")).toBe("6.8"); // single decimal kept
     expect(sanitizeMoneyInput(" 50 000 ")).toBe("50000");
     expect(sanitizeMoneyInput("")).toBeNull();
     expect(sanitizeMoneyInput("abc")).toBeNull();

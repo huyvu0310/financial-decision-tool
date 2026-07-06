@@ -55,6 +55,7 @@ function npvAtMonthly(cashFlows: number[], rm: number): number {
  * IRR of a monthly cash-flow stream, returned as an annualized percentage.
  * Brackets a sign change then bisects; never throws — returns converged:false
  * when no root is found (PRD §19 edge cases).
+ * Smell #5 (known display-only limitation): the 1%/month bracket scan step could miss a root closer than that to another sign change; acceptable since IRR here is informational, not a decision input.
  */
 export function irr(
   cashFlows: Decimal[],
@@ -138,6 +139,7 @@ export function effectiveInterestCost(schedule: Schedule, principal: string): {
 /**
  * Break-even (PRD §16): the month at which cumulative interest saved overtakes
  * the penalty paid. Also returns the simple monthly interest saved figure.
+ * Smell #3 (known display-only limitation): `monthlyInterestSaved` is a snapshot at first divergence, not an amortized average — display-only, do not use in further math.
  */
 export function breakEven(
   baseline: Schedule,

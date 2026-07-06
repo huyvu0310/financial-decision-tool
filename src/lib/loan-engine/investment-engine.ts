@@ -9,6 +9,16 @@ import { generateBaseline, generateSchedule } from "./loan-engine";
  * framed as (investment value − loan balance) at the horizon; the common
  * property/base loan cancels out, so the comparison reduces to "interest saved −
  * penalty" vs "after-tax investment gain". Pure.
+ *
+ * Smell #2 (verified, not a bug — PRD §18 audit): both `netWorth` figures omit
+ * the common disbursed-principal base (it is identical on both sides and would
+ * cancel in ANY difference/ranking computation). This is intentional: PRD §18
+ * asks for a RELATIVE comparison ("which choice leaves you better off"), not an
+ * absolute net-worth statement. Adding the base back would not change
+ * `recommendation` or the rationale text, so it is left out of both sides for
+ * the same reason inflation (§18/F13) is display-only — see `toRealValue` in
+ * `money.ts` for how the UI independently discounts these figures to real
+ * terms without touching this comparison.
  */
 
 /** Outstanding balance at a given 1-based month (0 if the loan has ended). */
@@ -78,8 +88,8 @@ export function compareRepayVsInvest(
   const diff = netWorthRepay.minus(netWorthInvest).abs();
   const rationale =
     recommendation === "repay"
-      ? `Repaying yields ${fromDec(diff)} more net worth at the ${params.horizonYears}y horizon (interest saved beats after-tax return of ${params.expectedReturn}%).`
-      : `Investing yields ${fromDec(diff)} more net worth at the ${params.horizonYears}y horizon (after-tax return of ${params.expectedReturn}% beats the loan rate).`;
+      ? `Trả nợ mang lại giá trị ròng cao hơn ${fromDec(diff)} tại thời điểm ${params.horizonYears} năm (lãi tiết kiệm vượt lợi suất sau thuế ${params.expectedReturn}%).`
+      : `Đầu tư mang lại giá trị ròng cao hơn ${fromDec(diff)} tại thời điểm ${params.horizonYears} năm (lợi suất sau thuế ${params.expectedReturn}% vượt lãi suất khoản vay).`;
 
   return {
     repay: {

@@ -116,6 +116,7 @@ export interface Savings {
 // ----- Scenario management (PRD §14) -----
 export type StrategyType =
   | "none"
+  | "fixed-monthly"
   | "fixed-annual"
   | "bonus"
   | "threshold"
@@ -125,6 +126,11 @@ export interface Strategy {
   type: StrategyType;
   /** Recurring/one-off amount, decimal string (fixed-annual, threshold, lump). */
   amount?: string;
+  /**
+   * Total amount the borrower wants to pay every month (fixed-monthly strategy).
+   * The surplus over the bank's scheduled payment each month becomes extra principal.
+   */
+  monthlyPayment?: string;
   /** Month-of-year (1–12) to apply recurring repayments. */
   month?: number;
   /** Assumed monthly savings accrual for the threshold strategy, decimal string. */

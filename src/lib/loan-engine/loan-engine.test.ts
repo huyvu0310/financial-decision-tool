@@ -152,3 +152,35 @@ describe("loan-engine — early repayment & recalc modes", () => {
     expect(s.rows.every((r) => toDec(r.endingPrincipal).gte(0))).toBe(true);
   });
 });
+
+describe("loan-engine — fixed-fee penalty charged once per month (smell #1)", () => {
+  const fixedFeeConfig: LoanConfig = {
+    ...baseConfig,
+    penalty: {
+      type: "fixed-fee",
+      rules: [{ fromYear: 1, toYear: 3, value: 2000000 }, { fromYear: 4, value: 0 }],
+    },
+  };
+
+  it("charges the flat fee once, not once per extra, when several extras land in the same month", () => {
+    // Both dates fall in the (2026-12-01, 2027-01-01] window that the engine
+    // buckets into the same target payment month (month 12).
+    const twoExtrasSameMonth: EarlyRepayment[] = [
+      { id: "a", date: "2026-12-15", amount: "50000000" },
+      { id: "b", date: "2027-01-01", amount: "30000000" },
+    ];
+    const s = generateSchedule(fixedFeeConfig, twoExtrasSameMonth);
+    const row = s.rows.find((r) => toDec(r.extraPayment).gt(0))!;
+    expect(toDec(row.penalty).toFixed()).toBe("2000000"); // once, not 4,000,000
+    expect(toDec(s.totals.totalPenalty).toFixed()).toBe("2000000");
+  });
+
+  it("charges the flat fee once per distinct month across multiple months", () => {
+    const twoMonths: EarlyRepayment[] = [
+      { id: "a", date: "2027-01-01", amount: "50000000" },
+      { id: "b", date: "2027-06-01", amount: "30000000" },
+    ];
+    const s = generateSchedule(fixedFeeConfig, twoMonths);
+    expect(toDec(s.totals.totalPenalty).toFixed()).toBe("4000000"); // 2M x 2 months
+  });
+});

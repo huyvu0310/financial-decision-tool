@@ -7,14 +7,10 @@ import type {
   ScheduleTotals,
 } from "./types";
 import { clampZero, fromDec, toDec, ZERO } from "./money";
-import {
-  addMonthsISO,
-  loanYearOf,
-  monthsBetween,
-  parseDate,
-} from "./date";
+import { addMonthsISO, loanYearOf } from "./date";
 import { getRateForDate, monthlyRate } from "./interest-engine";
 import { computePenalty } from "./penalty-engine";
+import { computeEmi, groupExtrasByMonth } from "./schedule-helpers";
 
 /**
  * Loan engine (PRD §6, §8, §9, §10) — the heart of the app.
@@ -23,39 +19,9 @@ import { computePenalty } from "./penalty-engine";
  * recalculation, and both recalc modes (reduce-term / reduce-payment). Pure.
  *
  * Payment-date convention: month i (1-based) is paid at startDate + i months;
- * the loan is disbursed at startDate (month 0).
+ * the loan is disbursed at startDate (month 0). EMI/grouping helpers live in
+ * `schedule-helpers.ts`.
  */
-
-/** EMI for a balance amortized over `n` months at monthly rate `mRate`. */
-function computeEmi(balance: Decimal, mRate: Decimal, n: number): Decimal {
-  if (n <= 0) return balance;
-  if (mRate.isZero()) return balance.div(n);
-  const factor = mRate.plus(1).pow(n);
-  return balance.times(mRate).times(factor).div(factor.minus(1));
-}
-
-/** First 1-based payment month on/after an early-repayment date. */
-function targetMonth(startISO: string, dateISO: string): number {
-  const m = monthsBetween(startISO, dateISO);
-  const paymentOnM = parseDate(addMonthsISO(startISO, m));
-  const target = paymentOnM.getTime() >= parseDate(dateISO).getTime() ? m : m + 1;
-  return Math.max(1, target);
-}
-
-/** Group early repayments by their target payment month. */
-function groupExtrasByMonth(
-  startISO: string,
-  extras: EarlyRepayment[],
-): Map<number, EarlyRepayment[]> {
-  const map = new Map<number, EarlyRepayment[]>();
-  for (const extra of extras) {
-    const month = targetMonth(startISO, extra.date);
-    const list = map.get(month) ?? [];
-    list.push(extra);
-    map.set(month, list);
-  }
-  return map;
-}
 
 export function generateSchedule(
   config: LoanConfig,
@@ -118,6 +84,10 @@ export function generateSchedule(
     const balanceAfterScheduled = clampZero(balance.minus(scheduledPrincipal));
 
     // --- early repayments dated this month (PRD §9) ---
+    // Fixed-fee penalties are a flat charge PER MONTH, not per individual extra
+    // payment within that month — aggregate this month's applied amount first,
+    // then charge the fee once. Percent-based penalties still accumulate
+    // per-extra (each extra's own amount/remaining-balance base is correct).
     let extraApplied = ZERO;
     let penaltyAmt = ZERO;
     const monthExtras = extrasByMonth.get(month);
@@ -128,11 +98,16 @@ export function generateSchedule(
         const want = toDec(extra.amount);
         const applied = Decimal.min(want, remaining);
         if (applied.lte(0)) continue;
-        penaltyAmt = penaltyAmt.plus(
-          computePenalty(penalty, loanYear, applied, remaining),
-        );
+        if (penalty.type !== "fixed-fee") {
+          penaltyAmt = penaltyAmt.plus(
+            computePenalty(penalty, loanYear, applied, remaining),
+          );
+        }
         remaining = remaining.minus(applied);
         extraApplied = extraApplied.plus(applied);
+      }
+      if (penalty.type === "fixed-fee" && extraApplied.gt(0)) {
+        penaltyAmt = computePenalty(penalty, loanYear, extraApplied, balanceAfterScheduled);
       }
     }
 

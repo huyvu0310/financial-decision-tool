@@ -11,10 +11,21 @@ import {
  * at the boundary; Date objects are used only internally.
  */
 
-/** Parse an ISO date string to a Date; invalid → today (engine never crashes). */
+/**
+ * Parse an ISO date string to a Date. Throws on invalid input (engine
+ * determinism, PRD §21) — the engine must never silently substitute "today"
+ * for a malformed date, which would corrupt schedules non-deterministically.
+ *
+ * SAFE ONLY because every entry point that feeds user/persisted data into the
+ * engine validates ISO-ness first: import validators (`isIsoDate` in
+ * `json-state.ts`), rehydrate/migrate coercion (`normalizePersistedDates` in
+ * `use-loan-store.ts`), an app-level error boundary (`src/app/error.tsx`), and
+ * lenient display formatters below that never propagate this throw to render.
+ */
 export function parseDate(iso: string): Date {
   const d = parseISO(iso);
-  return isValid(d) ? d : new Date();
+  if (!isValid(d)) throw new Error(`Invalid ISO date: ${iso}`);
+  return d;
 }
 
 export function toISODate(date: Date): string {
@@ -37,11 +48,24 @@ export function loanYearOf(startISO: string, dateISO: string): number {
   return Math.floor(months / 12) + 1;
 }
 
-/** Format an ISO date for display (e.g. "Jan 2026"). */
+/**
+ * Format an ISO date for display as numeric month/year (e.g. "01/2026").
+ * LENIENT (F4): a single malformed value must degrade to "—", not crash the
+ * whole render — `parseDate` throws, so this must not call it unguarded.
+ */
 export function formatMonthYear(iso: string): string {
-  return format(parseDate(iso), "MMM yyyy");
+  try {
+    return format(parseDate(iso), "MM/yyyy");
+  } catch {
+    return "—";
+  }
 }
 
+/** LENIENT (F4) — see `formatMonthYear`. */
 export function formatDate(iso: string): string {
-  return format(parseDate(iso), "dd/MM/yyyy");
+  try {
+    return format(parseDate(iso), "dd/MM/yyyy");
+  } catch {
+    return "—";
+  }
 }
