@@ -6,20 +6,13 @@ import { compareRepayVsInvest, formatCurrency, sanitizeMoneyInput } from "@/lib/
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { InvestmentComparisonTable } from "./investment-comparison-table";
 
 /**
  * Investment comparison — inputs bound to investmentParams via setInvestmentParams.
  * Local "amount to deploy" state (defaults to 300,000,000 VND).
- * Calls compareRepayVsInvest → renders Repay vs Invest table + recommendation.
+ * Calls compareRepayVsInvest → renders Repay vs Invest table + recommendation
+ * (table itself lives in `investment-comparison-table.tsx`).
  */
 export function InvestmentComparison() {
   const hydrated = useHydrated();
@@ -49,14 +42,14 @@ export function InvestmentComparison() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Repay vs Invest</CardTitle>
+        <CardTitle className="font-bold text-base">Trả nợ hay Đầu tư</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Parameter inputs */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <ParamInput
             id="inv-return"
-            label="Expected Return %"
+            label="Lợi suất kỳ vọng %"
             value={params.expectedReturn}
             onCommit={(v) => setInvestmentParams({ expectedReturn: v })}
             min={0}
@@ -64,7 +57,7 @@ export function InvestmentComparison() {
           />
           <ParamInput
             id="inv-tax"
-            label="Tax on Gains %"
+            label="Thuế trên lợi nhuận %"
             value={params.tax}
             onCommit={(v) => setInvestmentParams({ tax: v })}
             min={0}
@@ -72,7 +65,7 @@ export function InvestmentComparison() {
           />
           <ParamInput
             id="inv-inflation"
-            label="Inflation %"
+            label="Lạm phát %"
             value={params.inflation}
             onCommit={(v) => setInvestmentParams({ inflation: v })}
             min={0}
@@ -80,14 +73,14 @@ export function InvestmentComparison() {
           />
           <ParamInput
             id="inv-horizon"
-            label="Horizon (Years)"
+            label="Thời gian (Năm)"
             value={params.horizonYears}
             onCommit={(v) => setInvestmentParams({ horizonYears: v })}
             min={1}
             step={1}
           />
           <div className="space-y-1">
-            <Label htmlFor="inv-deploy">Deploy Amount</Label>
+            <Label htmlFor="inv-deploy">Số tiền sử dụng</Label>
             <Input
               id="inv-deploy"
               type="text"
@@ -101,55 +94,10 @@ export function InvestmentComparison() {
 
         {/* Comparison table */}
         {result ? (
-          <>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Metric</TableHead>
-                    <TableHead className="text-right">Repay Early</TableHead>
-                    <TableHead className="text-right">Invest Instead</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell className="text-sm text-muted-foreground">Interest Paid</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.repay.interestPaid)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.invest.interestPaid)}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-sm text-muted-foreground">Investment Gain</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.repay.investmentGain)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.invest.investmentGain)}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-sm text-muted-foreground">Loan Balance</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.repay.loanBalance)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm">{fmt(result.invest.loanBalance)}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="text-sm font-medium">Net Worth Delta</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm font-semibold">{fmt(result.repay.netWorth)}</TableCell>
-                    <TableCell className="text-right tabular-nums text-sm font-semibold">{fmt(result.invest.netWorth)}</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Recommendation */}
-            <div className="flex items-start gap-3 rounded-lg border p-3 bg-muted/30">
-              <Badge
-                variant={result.recommendation === "repay" ? "default" : "secondary"}
-                className={result.recommendation === "repay" ? "bg-green-600 hover:bg-green-600 shrink-0" : "shrink-0"}
-              >
-                {result.recommendation === "repay" ? "Repay Early" : "Invest"}
-              </Badge>
-              <p className="text-sm text-muted-foreground">{result.rationale}</p>
-            </div>
-          </>
+          <InvestmentComparisonTable result={result} params={params} fmt={fmt} />
         ) : (
           <p className="text-sm text-muted-foreground">
-            Enter a valid deploy amount to see the comparison.
+            Nhập số tiền hợp lệ để xem so sánh.
           </p>
         )}
       </CardContent>

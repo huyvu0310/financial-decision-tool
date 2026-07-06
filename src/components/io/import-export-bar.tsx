@@ -2,11 +2,13 @@
 import React, { useRef, useState } from "react";
 import { useLoanStore } from "@/store/use-loan-store";
 import { useDerivedLoan, useHydrated } from "@/store/use-derived";
+import { compareScenarios } from "@/lib/loan-engine";
 import {
   exportStateJson,
   parseStateJson,
   scheduleToCsv,
   chartsToCsv,
+  scenariosToCsv,
   downloadCsv,
   downloadJson,
   readFileText,
@@ -21,7 +23,8 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { Download, Upload, RotateCcw, FileJson, FileSpreadsheet } from "lucide-react";
+import { Download, Upload, RotateCcw, FileJson, FileSpreadsheet, ListChecks } from "lucide-react";
+import { SavingsCsvExportButtons } from "./savings-csv-export-buttons";
 
 /**
  * Import/Export toolbar placed in the page header.
@@ -39,6 +42,9 @@ export function ImportExportBar() {
     scenarios: s.scenarios,
     activeScenarioId: s.activeScenarioId,
     investmentParams: s.investmentParams,
+    savingsAccounts: s.savingsAccounts,
+    cashRequirements: s.cashRequirements,
+    housePlan: s.housePlan,
   }));
   const importState = useLoanStore((s) => s.importState);
   const resetState = useLoanStore((s) => s.resetState);
@@ -61,6 +67,11 @@ export function ImportExportBar() {
     downloadCsv("loan-charts.csv", chartsToCsv(baseline, optimized));
   }
 
+  function handleExportScenariosCsv() {
+    const { results } = compareScenarios(state.config, state.scenarios);
+    downloadCsv("loan-scenarios.csv", scenariosToCsv(results));
+  }
+
   async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
     setImportError(null);
     const file = e.target.files?.[0];
@@ -75,7 +86,7 @@ export function ImportExportBar() {
       if (err instanceof ImportError) {
         setImportError(err.message);
       } else {
-        setImportError("Failed to read file.");
+        setImportError("Không đọc được tệp.");
       }
     }
   }
@@ -89,24 +100,35 @@ export function ImportExportBar() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         {/* Export JSON */}
         <Button size="sm" variant="outline" onClick={handleExportJson}>
-          <FileJson className="h-4 w-4 mr-1" />
-          Export JSON
+          <FileJson className="h-4 w-4 mr-1.5" />
+          Xuất JSON
         </Button>
 
         {/* Export Schedule CSV */}
         <Button size="sm" variant="outline" onClick={handleExportScheduleCsv}>
-          <FileSpreadsheet className="h-4 w-4 mr-1" />
-          Schedule CSV
+          <FileSpreadsheet className="h-4 w-4 mr-1.5" />
+          CSV lịch trả nợ
         </Button>
 
         {/* Export Charts CSV */}
         <Button size="sm" variant="outline" onClick={handleExportChartsCsv}>
-          <Download className="h-4 w-4 mr-1" />
-          Charts CSV
+          <Download className="h-4 w-4 mr-1.5" />
+          CSV biểu đồ
         </Button>
+
+        {/* Export Scenarios CSV (§20) */}
+        <Button size="sm" variant="outline" onClick={handleExportScenariosCsv}>
+          <ListChecks className="h-4 w-4 mr-1.5" />
+          CSV kịch bản
+        </Button>
+
+        {/* Savings/house-purchase CSV exports (§23–28) — self-contained, each
+            button guards on its own derived data (extracted to keep this
+            file under the ~200-line guideline). */}
+        <SavingsCsvExportButtons />
 
         {/* Import JSON */}
         <Button
@@ -114,8 +136,8 @@ export function ImportExportBar() {
           variant="outline"
           onClick={() => fileInputRef.current?.click()}
         >
-          <Upload className="h-4 w-4 mr-1" />
-          Import JSON
+          <Upload className="h-4 w-4 mr-1.5" />
+          Nhập JSON
         </Button>
         <input
           ref={fileInputRef}
@@ -125,6 +147,9 @@ export function ImportExportBar() {
           onChange={handleImport}
         />
 
+        {/* Separator (faint) */}
+        <span className="h-5 w-px bg-border" aria-hidden />
+
         {/* Reset */}
         <Button
           size="sm"
@@ -132,14 +157,14 @@ export function ImportExportBar() {
           className="text-destructive hover:text-destructive"
           onClick={() => setResetDialogOpen(true)}
         >
-          <RotateCcw className="h-4 w-4 mr-1" />
-          Reset
+          <RotateCcw className="h-4 w-4 mr-1.5" />
+          Đặt lại
         </Button>
 
         {/* Inline import error */}
         {importError && (
-          <span className="text-xs text-destructive">
-            Import failed: {importError}
+          <span className="text-xs text-destructive font-medium">
+            Nhập thất bại: {importError}
           </span>
         )}
       </div>
@@ -148,18 +173,18 @@ export function ImportExportBar() {
       <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Reset All Data?</DialogTitle>
+            <DialogTitle>Đặt lại toàn bộ dữ liệu?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground py-2">
-            This will restore all loan configuration, repayments, and scenarios
-            to their defaults. This action cannot be undone.
+            Thao tác này sẽ khôi phục toàn bộ cấu hình khoản vay, các khoản trả
+            trước hạn và kịch bản về mặc định. Không thể hoàn tác.
           </p>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">Hủy</Button>
             </DialogClose>
             <Button variant="destructive" onClick={handleReset}>
-              Reset
+              Đặt lại
             </Button>
           </DialogFooter>
         </DialogContent>
