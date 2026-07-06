@@ -78,10 +78,15 @@ const interestStr = fromDec(interest);
 - **Wire format:** ISO 8601 strings (e.g., `"2026-06-29"`)
 - **Internal:** JavaScript `Date` objects for arithmetic
 - **Helpers in `date.ts`:**
-  - `parseDate(iso: string): Date`
+  - `parseDate(iso: string): Date` — **THROWS** on an invalid ISO string (see
+    "Date Safety" below); every caller feeding user/persisted data through it
+    must have already validated ISO-ness upstream
+  - `toISODate(date: Date): string`
   - `addMonthsISO(iso: string, months: number): string`
   - `monthsBetween(start: string, end: string): number`
-  - `loanYearOf(month: number, totalMonths: number): number`
+  - `loanYearOf(startISO: string, dateISO: string): number`
+  - `formatDate(iso)` / `formatMonthYear(iso)` — **LENIENT**: catch `parseDate`'s
+    throw and degrade to `"—"`, for display-only contexts
 
 Example:
 ```typescript
@@ -89,6 +94,51 @@ const startDate = "2026-06-29";
 const paymentDate = addMonthsISO(startDate, 6);  // "2026-12-29"
 const months = monthsBetween(startDate, "2027-06-29");  // 12
 ```
+
+### Date Safety (F4 Critical)
+
+`parseDate` throwing is a deliberate determinism guarantee (the engine must
+never silently substitute "today" for a bad date, corrupting a schedule
+non-reproducibly) — but it is safe ONLY because every entry point that feeds
+external data into the engine validates ISO-ness FIRST:
+1. **Import** — `io/json-state.ts`'s `isIsoDate()` rejects bad dates with a
+   clear `ImportError` before the value ever reaches the store.
+2. **Rehydrate/migrate** — `store/normalize-persisted-state.ts` re-validates
+   on every LocalStorage load (not just import), coercing/dropping bad dates,
+   because Zustand's `persist` middleware bypasses the import validator.
+3. **Display** — `formatDate`/`formatMonthYear` catch the throw and degrade
+   to `"—"` rather than crashing render.
+
+When adding a NEW date field anywhere in `PersistedState` (loan config,
+savings account, cash requirement, house plan, …), you MUST add validation at
+BOTH layer 1 and layer 2 above, or a single malformed value can crash the
+Schedule/Savings/House tab the moment an engine call touches it.
+
+### Day-Count Convention (savings-engine, PRD §23)
+
+Term-deposit interest uses **Actual/365 SIMPLE** interest — deliberately
+different from `loan-engine`'s monthly-compounding math, because Vietnamese
+term deposits never compound:
+
+```
+interest = principal × ratePct / 100 × daysHeld / 365
+```
+
+- **Day counting:** `differenceInCalendarDays` (integer, timezone-safe) via
+  `savings-engine/term-deposit-engine.ts`'s local `daysBetween()` — a
+  deliberate local re-export rather than adding to `loan-engine/date.ts`
+  (owned by a different phase), built on the same `parseDate` leaf so
+  malformed-ISO handling stays identical between both engines.
+- **Deposit-exclusive, maturity-inclusive:** the deposit day itself does NOT
+  count toward days-held; the maturity day DOES — i.e. `daysHeld ===
+  fullTermDays(account)` is the exact moment an account reaches maturity.
+  Always pass "today" as a date-only ISO string (`toISODate(new Date())`),
+  never a `Date` with a time-of-day component, or accrual becomes TZ-dependent.
+- **Payout timing vs. total amount:** `interestPayout` ("at-maturity" /
+  "monthly" / "quarterly") affects ONLY when interest is credited in a
+  cash-flow projection (`house-purchase-cashflow.ts`) — the TOTAL interest
+  earned over the full term is always the same Actual/365 simple-interest
+  figure regardless of payout schedule.
 
 ## Engine Purity
 
