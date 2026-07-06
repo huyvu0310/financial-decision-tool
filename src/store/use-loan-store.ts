@@ -8,12 +8,15 @@ import type {
   PenaltyConfig,
   Scenario,
 } from "@/lib/loan-engine";
-import { DEFAULT_CONFIG, DEFAULT_INVESTMENT } from "./default-loan";
+import type { SavingsAccount, CashRequirement, HousePlanInputs } from "@/lib/savings-engine";
+import { DEFAULT_CONFIG, DEFAULT_INVESTMENT, DEFAULT_HOUSE_PLAN } from "./default-loan";
+import { normalizePersistedState } from "./normalize-persisted-state";
 
 /**
- * Single source of truth for all loan INPUTS (PRD §3). Derived schedules/metrics
- * are NEVER stored — they are recomputed from inputs via selectors (see
- * use-derived.ts), keeping LocalStorage small and free of stale caches.
+ * Single source of truth for all loan + savings INPUTS (PRD §3, §23–27).
+ * Derived schedules/metrics are NEVER stored — they are recomputed from
+ * inputs via selectors (see use-derived.ts / use-derived-savings.ts), keeping
+ * LocalStorage small and free of stale caches.
  */
 
 export interface PersistedState {
@@ -22,11 +25,23 @@ export interface PersistedState {
   scenarios: Scenario[];
   activeScenarioId: string | null;
   investmentParams: InvestmentParams;
+  /** §23 term-deposit portfolio (store version 2, P4). */
+  savingsAccounts: SavingsAccount[];
+  /** §24 future cash needs the portfolio must fund (store version 2, P4). */
+  cashRequirements: CashRequirement[];
+  /** §28 house-plan slice (store version 3, P5 — extends P4's minimal §27
+   * slice) — see savings-engine/types.ts HousePlanCore/HousePlanInputs doc
+   * for the P4/P5 split. */
+  housePlan: HousePlanInputs;
 }
 
 export interface LoanStore extends PersistedState {
   hasHydrated: boolean;
   setHasHydrated: (v: boolean) => void;
+  /** Transient: set when rehydrate/migrate had to coerce or drop a malformed
+   * persisted date (F4). UI surfaces this once, then the caller clears it. */
+  hydrationNotice: string | null;
+  setHydrationNotice: (notice: string | null) => void;
 
   setConfig: (patch: Partial<LoanConfig>) => void;
   updateInterest: (patch: Partial<InterestConfig>) => void;
@@ -42,6 +57,17 @@ export interface LoanStore extends PersistedState {
   setActiveScenario: (id: string | null) => void;
 
   setInvestmentParams: (patch: Partial<InvestmentParams>) => void;
+
+  addSavingsAccount: (account: Omit<SavingsAccount, "id">) => void;
+  editSavingsAccount: (id: string, patch: Partial<SavingsAccount>) => void;
+  removeSavingsAccount: (id: string) => void;
+
+  addCashRequirement: (requirement: Omit<CashRequirement, "id">) => void;
+  editCashRequirement: (id: string, patch: Partial<CashRequirement>) => void;
+  removeCashRequirement: (id: string) => void;
+
+  /** Patches the §28 house-plan slice (partial — merges into the existing object). */
+  setHousePlan: (patch: Partial<HousePlanInputs>) => void;
 
   importState: (state: PersistedState) => void;
   resetState: () => void;
@@ -60,6 +86,9 @@ const initialState: PersistedState = {
   ],
   activeScenarioId: null,
   investmentParams: DEFAULT_INVESTMENT,
+  savingsAccounts: [],
+  cashRequirements: [],
+  housePlan: DEFAULT_HOUSE_PLAN,
 };
 
 export const useLoanStore = create<LoanStore>()(
@@ -68,6 +97,8 @@ export const useLoanStore = create<LoanStore>()(
       ...initialState,
       hasHydrated: false,
       setHasHydrated: (v) => set({ hasHydrated: v }),
+      hydrationNotice: null,
+      setHydrationNotice: (notice) => set({ hydrationNotice: notice }),
 
       setConfig: (patch) =>
         set((s) => ({ config: { ...s.config, ...patch } })),
@@ -101,12 +132,49 @@ export const useLoanStore = create<LoanStore>()(
       setInvestmentParams: (patch) =>
         set((s) => ({ investmentParams: { ...s.investmentParams, ...patch } })),
 
+      addSavingsAccount: (account) =>
+        set((s) => ({ savingsAccounts: [...s.savingsAccounts, { ...account, id: newId() }] })),
+      editSavingsAccount: (id, patch) =>
+        set((s) => ({
+          savingsAccounts: s.savingsAccounts.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+        })),
+      removeSavingsAccount: (id) =>
+        set((s) => ({ savingsAccounts: s.savingsAccounts.filter((a) => a.id !== id) })),
+
+      addCashRequirement: (requirement) =>
+        set((s) => ({
+          cashRequirements: [...s.cashRequirements, { ...requirement, id: newId() }],
+        })),
+      editCashRequirement: (id, patch) =>
+        set((s) => ({
+          cashRequirements: s.cashRequirements.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+        })),
+      removeCashRequirement: (id) =>
+        set((s) => ({
+          cashRequirements: s.cashRequirements.filter((r) => r.id !== id),
+          // Un-bind the down-payment requirement if it was just deleted, so
+          // §27 never points at a dangling id (F9).
+          housePlan:
+            s.housePlan.downPaymentRequirementId === id
+              ? { ...s.housePlan, downPaymentRequirementId: undefined }
+              : s.housePlan,
+        })),
+
+      setHousePlan: (patch) => set((s) => ({ housePlan: { ...s.housePlan, ...patch } })),
+
       importState: (state) => set({ ...state }),
       resetState: () => set({ ...initialState }),
     }),
     {
+      // KEY STAYS "fdp-state-v1" — never rename; renaming would orphan every
+      // existing user's LocalStorage data (F3 Critical). Only `version` bumps.
       name: "fdp-state-v1",
-      version: 1,
+      // v2 (P4) added the minimal §27 housePlan slice; v3 (P5) extends it to
+      // the full §28 planner fields (currentCash/bonus/mortgage/horizon/...).
+      // `normalizePersistedState` handles BOTH transitions generically via
+      // per-field `??=` defaulting against DEFAULT_HOUSE_PLAN (F3) — no
+      // version-conditional branch needed here.
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): PersistedState => ({
         config: s.config,
@@ -114,10 +182,27 @@ export const useLoanStore = create<LoanStore>()(
         scenarios: s.scenarios,
         activeScenarioId: s.activeScenarioId,
         investmentParams: s.investmentParams,
+        savingsAccounts: s.savingsAccounts,
+        cashRequirements: s.cashRequirements,
+        housePlan: s.housePlan,
       }),
-      // migrate stub for future schema versions
-      migrate: (persisted) => persisted as PersistedState,
-      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+      // Normalize on every version migration (v1 → v2 only ADDS slices via
+      // `??=` defaults — see normalizePersistedState doc comment, F3/F4).
+      migrate: (persisted) =>
+        normalizePersistedState(persisted as Partial<PersistedState> | null, initialState).state,
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        // Also normalize on every plain rehydrate (no version change), since
+        // `migrate` only runs when the persisted version differs (F4).
+        const { state: normalized, changed } = normalizePersistedState(state, initialState);
+        if (changed) {
+          state.importState(normalized);
+          state.setHydrationNotice(
+            "Một số dữ liệu đã lưu không hợp lệ (ngày tháng) và đã được đặt lại.",
+          );
+        }
+        state.setHasHydrated(true);
+      },
     },
   ),
 );
