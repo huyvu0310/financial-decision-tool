@@ -13,9 +13,9 @@ const PAGE_SIZE = 24;
 
 /** Row background based on flags: rateChange=warning, extraPayment=success, completed=muted. */
 function rowClass(row: ScheduleRow): string {
-  if (row.flags?.completed) return "bg-muted/60";
-  if (row.flags?.extraPayment) return "bg-success/10";
-  if (row.flags?.rateChange) return "bg-warning/10";
+  if (row.flags?.completed) return "bg-foreground/[0.04]";
+  if (row.flags?.extraPayment) return "bg-success/15";
+  if (row.flags?.rateChange) return "bg-warning/15";
   return "";
 }
 
@@ -37,27 +37,27 @@ export function ScheduleTable() {
   return (
     <div className="space-y-3">
       {/* Legend */}
-      <div className="flex flex-wrap gap-3 text-xs">
-        <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-warning/40" /> Rate change</span>
-        <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-success/40" /> Extra payment</span>
-        <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 rounded bg-muted" /> Completed</span>
+      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-sm bg-warning/50" /> Đổi lãi suất</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-sm bg-success/50" /> Trả thêm</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-sm bg-foreground/10" /> Đã thanh toán</span>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-md border">
+      {/* Table — inset well */}
+      <div className="overflow-x-auto rounded-xl border border-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12">#</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead className="text-right">Beg. Principal</TableHead>
-              <TableHead className="text-right">Rate</TableHead>
-              <TableHead className="text-right">Interest</TableHead>
-              <TableHead className="text-right">Principal</TableHead>
-              <TableHead className="text-right">Scheduled</TableHead>
-              <TableHead className="text-right">Extra</TableHead>
-              <TableHead className="text-right">Penalty</TableHead>
-              <TableHead className="text-right">End Principal</TableHead>
+              <TableHead className="w-12">Tháng</TableHead>
+              <TableHead>Ngày thanh toán</TableHead>
+              <TableHead className="text-right">Dư nợ đầu kỳ</TableHead>
+              <TableHead className="text-right">Lãi suất</TableHead>
+              <TableHead className="text-right">Lãi</TableHead>
+              <TableHead className="text-right">Gốc</TableHead>
+              <TableHead className="text-right">Khoản trả theo lịch</TableHead>
+              <TableHead className="text-right">Trả thêm</TableHead>
+              <TableHead className="text-right">Phí phạt</TableHead>
+              <TableHead className="text-right">Dư nợ cuối kỳ</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -86,13 +86,13 @@ export function ScheduleTable() {
       {/* Pagination */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
-          Showing rows {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, rows.length)} of {rows.length}
+          Hiển thị dòng {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, rows.length)} / {rows.length}
         </span>
         <div className="flex items-center gap-2">
           <Button
             size="icon"
-            variant="outline"
-            className="h-8 w-8"
+            variant="ghost"
+            className="h-11 w-11 rounded-xl"
             disabled={page === 0}
             onClick={() => setPage((p) => p - 1)}
           >
@@ -101,8 +101,8 @@ export function ScheduleTable() {
           <span className="tabular-nums">{page + 1} / {totalPages}</span>
           <Button
             size="icon"
-            variant="outline"
-            className="h-8 w-8"
+            variant="ghost"
+            className="h-11 w-11 rounded-xl"
             disabled={page >= totalPages - 1}
             onClick={() => setPage((p) => p + 1)}
           >

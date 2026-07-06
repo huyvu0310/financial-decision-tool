@@ -56,12 +56,12 @@ export function WhatIfPanel() {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">What-If Analysis</CardTitle>
+        <CardTitle className="font-bold text-base">Phân tích giả định</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Preset buttons */}
         <div className="space-y-1">
-          <Label>Quick Presets</Label>
+          <Label>Mức nhanh</Label>
           <div className="flex gap-2 flex-wrap">
             {PRESETS.map((p) => (
               <Button
@@ -79,7 +79,7 @@ export function WhatIfPanel() {
         {/* Custom amount + date */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="wi-amount">Custom Amount</Label>
+            <Label htmlFor="wi-amount">Số tiền tùy chỉnh</Label>
             <Input
               id="wi-amount"
               type="text"
@@ -90,7 +90,7 @@ export function WhatIfPanel() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="wi-date">Repayment Date</Label>
+            <Label htmlFor="wi-date">Ngày trả nợ</Label>
             <Input
               id="wi-date"
               type="date"
@@ -102,25 +102,25 @@ export function WhatIfPanel() {
 
         {/* Results */}
         {result ? (
-          <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
-            <ResultRow label="Interest Saved" value={fmt(result.savings.interestSaved)} highlight />
-            <ResultRow label="Penalty Paid" value={fmt(result.savings.penaltyPaid)} />
-            <ResultRow label="Net Savings" value={fmt(result.savings.netSavings)} highlight />
-            <ResultRow label="Months Reduced" value={String(result.savings.monthsReduced)} />
+          <div className="rounded-xl border border-border bg-muted p-5 space-y-3">
+            <ResultRow label="Lãi tiết kiệm được" value={fmt(result.savings.interestSaved)} highlight />
+            <ResultRow label="Phí phạt đã trả" value={fmt(result.savings.penaltyPaid)} />
+            <ResultRow label="Tiết kiệm ròng" value={fmt(result.savings.netSavings)} highlight />
+            <ResultRow label="Số tháng rút ngắn" value={String(result.savings.monthsReduced)} />
             <ResultRow
-              label="Break-Even"
+              label="Điểm hòa vốn"
               value={
                 result.be.months === null
-                  ? "Never"
+                  ? "Không bao giờ"
                   : result.be.months === 0
-                  ? "Immediate (no penalty)"
-                  : `${result.be.months} months`
+                  ? "Ngay lập tức (không phí phạt)"
+                  : `${result.be.months} tháng`
               }
             />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Enter a valid amount and date to see results.
+            Nhập số tiền và ngày hợp lệ để xem kết quả.
           </p>
         )}
       </CardContent>
@@ -132,7 +132,7 @@ function ResultRow({ label, value, highlight }: { label: string; value: string; 
   return (
     <div className="flex items-center justify-between">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={`text-sm font-medium tabular-nums ${highlight ? "text-green-600 dark:text-green-400" : ""}`}>
+      <span className={`text-sm font-medium tabular-nums ${highlight ? "text-success" : ""}`}>
         {value}
       </span>
     </div>

@@ -36,17 +36,17 @@ export function PenaltyConfigForm() {
   }
 
   const valueLabel =
-    penalty.type === "fixed-fee" ? "Fee Amount" : "Rate (%)";
+    penalty.type === "fixed-fee" ? "Phí cố định" : "Tỷ lệ (%)";
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Penalty Configuration</CardTitle>
+      <CardHeader className="pb-4">
+        <CardTitle className="font-bold text-base">Cấu hình phí phạt</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Penalty Type */}
-        <div className="space-y-1">
-          <Label>Penalty Type</Label>
+        {/* Penalty type inset well */}
+        <div className="rounded-xl border border-border bg-muted p-6 space-y-2">
+          <Label>Loại phí phạt</Label>
           <Select
             value={penalty.type}
             onValueChange={(v) => updatePenalty({ type: v as PenaltyType })}
@@ -55,26 +55,26 @@ export function PenaltyConfigForm() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="percent-of-extra">% of Extra Payment</SelectItem>
-              <SelectItem value="percent-of-remaining">% of Remaining Principal</SelectItem>
-              <SelectItem value="fixed-fee">Fixed Fee</SelectItem>
+              <SelectItem value="percent-of-extra">% trên số tiền trả thêm</SelectItem>
+              <SelectItem value="percent-of-remaining">% trên dư nợ gốc còn lại</SelectItem>
+              <SelectItem value="fixed-fee">Phí cố định</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
-        {/* Year-band rules table */}
-        <div className="space-y-2">
+        {/* Year-band rules table — inset well */}
+        <div className="rounded-xl border border-border bg-muted p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <Label>Penalty Rules by Year</Label>
+            <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">Quy tắc phí phạt theo năm</span>
             <Button size="sm" variant="outline" onClick={addRule}>
-              <Plus className="h-3 w-3 mr-1" /> Add Rule
+              <Plus className="h-3 w-3 mr-1" /> Thêm quy tắc
             </Button>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>From Year</TableHead>
-                <TableHead>To Year</TableHead>
+                <TableHead>Từ năm</TableHead>
+                <TableHead>Đến năm</TableHead>
                 <TableHead>{valueLabel}</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
@@ -98,7 +98,7 @@ export function PenaltyConfigForm() {
                     <Input
                       type="number"
                       min={1}
-                      placeholder="open"
+                      placeholder="không giới hạn"
                       defaultValue={rule.toYear ?? ""}
                       onBlur={(e) => {
                         const raw = e.target.value.trim();

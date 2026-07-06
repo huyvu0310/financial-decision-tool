@@ -24,29 +24,38 @@ export function RemainingPrincipalChart() {
     return "";
   };
 
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: "1px solid #E2E8F0",
+    background: "#FFFFFF",
+    boxShadow: "0 10px 15px rgba(0,0,0,0.08)",
+    fontSize: 12,
+  };
+
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Remaining Principal Over Time</CardTitle>
+        <CardTitle className="text-sm">Dư nợ còn lại theo thời gian</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64 overflow-x-auto">
+        <div className="rounded-xl border border-border bg-muted/40 p-3 h-64 overflow-x-auto">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} tickFormatter={tickFormatter} interval={0} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={tickFormatter} interval={0} />
               <YAxis
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 11, fill: "#64748B" }}
                 tickFormatter={(v: number) => formatCurrency(v, currency).replace(/[^\d,. ]/g, "").trim()}
                 width={80}
               />
               <Tooltip
                 formatter={(value: number) => [formatCurrency(value, currency), ""]}
                 labelClassName="font-medium"
+                contentStyle={tooltipStyle}
               />
               <Legend />
-              <Line type="monotone" dataKey="original" name="Original" stroke="hsl(var(--muted-foreground))" dot={false} strokeWidth={2} />
-              <Line type="monotone" dataKey="optimized" name="Optimized" stroke="hsl(var(--primary))" dot={false} strokeWidth={2} />
+              <Line type="monotone" dataKey="original" name="Khoản vay gốc" stroke="#94A3B8" dot={false} strokeWidth={2} />
+              <Line type="monotone" dataKey="optimized" name="Khoản vay tối ưu" stroke="#0052FF" dot={false} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </div>

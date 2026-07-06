@@ -21,9 +21,9 @@ interface FormState {
 const EMPTY_FORM: FormState = { date: new Date().toISOString().slice(0, 10), amount: "", note: "" };
 
 function validateForm(f: FormState): string | null {
-  if (!f.date) return "Date is required";
+  if (!f.date) return "Ngày là bắt buộc";
   const clean = sanitizeMoneyInput(f.amount);
-  if (clean === null || parseFloat(clean) <= 0) return "Amount must be a positive number";
+  if (clean === null || parseFloat(clean) <= 0) return "Số tiền phải là số dương";
   return null;
 }
 
@@ -77,24 +77,26 @@ export function EarlyRepaymentManager() {
   const sorted = [...extras].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      {/* Header row */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {extras.length} early repayment{extras.length !== 1 ? "s" : ""} scheduled
+          {extras.length} khoản trả trước hạn đã lên lịch
         </p>
         <Button size="sm" onClick={openAdd}>
-          <Plus className="h-4 w-4 mr-1" /> Add Repayment
+          <Plus className="h-4 w-4 mr-1" /> Thêm khoản trả
         </Button>
       </div>
 
+      {/* Repayment list — inset well */}
       {sorted.length > 0 && (
-        <div className="rounded-md border overflow-x-auto">
+        <div className="rounded-xl border border-border bg-muted overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Note</TableHead>
+                <TableHead>Ngày</TableHead>
+                <TableHead className="text-right">Số tiền</TableHead>
+                <TableHead>Ghi chú</TableHead>
                 <TableHead className="w-20" />
               </TableRow>
             </TableHeader>
@@ -131,11 +133,11 @@ export function EarlyRepaymentManager() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingId ? "Edit Repayment" : "Add Early Repayment"}</DialogTitle>
+            <DialogTitle>{editingId ? "Sửa khoản trả" : "Thêm khoản trả trước hạn"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="space-y-1">
-              <Label htmlFor="er-date">Date</Label>
+            <div className="space-y-2">
+              <Label htmlFor="er-date">Ngày</Label>
               <Input
                 id="er-date"
                 type="date"
@@ -143,8 +145,8 @@ export function EarlyRepaymentManager() {
                 onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
               />
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="er-amount">Amount ({currency})</Label>
+            <div className="space-y-2">
+              <Label htmlFor="er-amount">Số tiền ({currency})</Label>
               <Input
                 id="er-amount"
                 placeholder="e.g. 50000000"
@@ -152,11 +154,11 @@ export function EarlyRepaymentManager() {
                 onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
               />
             </div>
-            <div className="space-y-1">
-              <Label htmlFor="er-note">Note (optional)</Label>
+            <div className="space-y-2">
+              <Label htmlFor="er-note">Ghi chú (tùy chọn)</Label>
               <Input
                 id="er-note"
-                placeholder="e.g. Annual Bonus"
+                placeholder="Ví dụ: Thưởng hàng năm"
                 value={form.note}
                 onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
               />
@@ -164,8 +166,8 @@ export function EarlyRepaymentManager() {
             {error && <p className="text-sm text-destructive">{error}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave}>{editingId ? "Save Changes" : "Add"}</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
+            <Button onClick={handleSave}>{editingId ? "Lưu thay đổi" : "Thêm"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

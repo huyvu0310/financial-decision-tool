@@ -25,35 +25,37 @@ export function BreakEvenView() {
   let explanation: string;
   if (breakEven.months === null) {
     explanation =
-      "The penalty paid is never recovered through interest savings — early repayment does not break even within the loan term.";
+      "Phí phạt không bao giờ được bù lại bằng lãi tiết kiệm — trả nợ trước hạn không hòa vốn trong thời hạn vay.";
   } else if (breakEven.months === 0) {
-    explanation = "There is no prepayment penalty, so break-even is immediate.";
+    explanation = "Không có phí phạt trả trước, nên hòa vốn ngay lập tức.";
   } else {
-    explanation = `After ${breakEven.months} month${breakEven.months === 1 ? "" : "s"}, the cumulative interest saved exceeds the penalty paid. From that point forward, every month delivers pure savings.`;
+    explanation = `Sau ${breakEven.months} tháng, lãi tiết kiệm lũy kế vượt quá phí phạt đã trả. Từ thời điểm đó trở đi, mỗi tháng đều là tiết kiệm thuần.`;
   }
 
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Break-Even Analysis</CardTitle>
+        <CardTitle className="font-bold text-base">Phân tích điểm hòa vốn</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <MetricBox label="Penalty Paid" value={penaltyFmt} />
-          <MetricBox label="Monthly Interest Saved" value={monthlySavedFmt} />
+          <MetricBox label="Phí phạt đã trả" value={penaltyFmt} />
+          <MetricBox label="Lãi tiết kiệm hàng tháng" value={monthlySavedFmt} />
           <MetricBox
-            label="Break-Even"
+            label="Điểm hòa vốn"
             value={
               breakEven.months === null
-                ? "Never"
+                ? "Không bao giờ"
                 : breakEven.months === 0
-                ? "Immediate"
-                : `${breakEven.months} months`
+                ? "Ngay lập tức"
+                : `${breakEven.months} tháng`
             }
             highlight={breakEven.months !== null}
           />
         </div>
-        <p className="text-sm text-muted-foreground border-t pt-3">{explanation}</p>
+        <div className="rounded-xl border border-border bg-muted p-4">
+          <p className="text-sm text-muted-foreground">{explanation}</p>
+        </div>
       </CardContent>
     </Card>
   );
@@ -69,9 +71,9 @@ function MetricBox({
   highlight?: boolean;
 }) {
   return (
-    <div className="rounded-lg border bg-muted/30 p-3 text-center">
+    <div className="rounded-xl border border-border bg-muted p-4 text-center">
       <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{label}</p>
-      <p className={`text-base font-semibold tabular-nums ${highlight ? "text-green-600 dark:text-green-400" : ""}`}>
+      <p className={`text-base font-semibold tabular-nums ${highlight ? "text-success" : "text-foreground"}`}>
         {value}
       </p>
     </div>

@@ -17,24 +17,35 @@ export function InterestYearlyChart() {
   const { optimized } = useDerivedLoan();
   const data = interestPaidYearly(optimized);
 
+  const tooltipStyle = {
+    borderRadius: 12,
+    border: "1px solid #E2E8F0",
+    background: "#FFFFFF",
+    boxShadow: "0 10px 15px rgba(0,0,0,0.08)",
+    fontSize: 12,
+  };
+
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm">Interest Paid per Year</CardTitle>
+        <CardTitle className="text-sm">Lãi đã trả theo năm</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
+        <div className="rounded-xl border border-border bg-muted/40 p-3 h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="year" tick={{ fontSize: 11 }} tickFormatter={(v) => `Y${v}`} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+              <XAxis dataKey="year" tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => `Y${v}`} />
               <YAxis
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 11, fill: "#64748B" }}
                 tickFormatter={(v: number) => formatCurrency(v, currency).replace(/[^\d,. ]/g, "").trim()}
                 width={80}
               />
-              <Tooltip formatter={(value: number) => [formatCurrency(value, currency), "Interest"]} />
-              <Bar dataKey="interest" name="Interest" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
+              <Tooltip
+                formatter={(value: number) => [formatCurrency(value, currency), "Lãi"]}
+                contentStyle={tooltipStyle}
+              />
+              <Bar dataKey="interest" name="Lãi" fill="#94A3B8" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -16,7 +16,17 @@ import {
 } from "@/components/ui/dialog";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { StrategyEditor } from "./strategy-editor";
-import type { Scenario, Strategy } from "@/lib/loan-engine";
+import type { Scenario, Strategy, StrategyType } from "@/lib/loan-engine";
+
+/** Vietnamese display labels for each strategy type. */
+const STRATEGY_LABELS: Record<StrategyType, string> = {
+  none: "Không trả trước",
+  "fixed-monthly": "Cố định hàng tháng",
+  "fixed-annual": "Cố định hàng năm",
+  bonus: "Tiền thưởng",
+  threshold: "Theo ngưỡng tiết kiệm",
+  "lump-after-years": "Trả một lần sau N năm",
+};
 
 /**
  * Scenario CRUD panel. Scenarios are persisted in the store; the baseline
@@ -53,7 +63,7 @@ export function ScenarioManager() {
 
   function handleSave() {
     if (!name.trim()) {
-      setNameError("Name is required");
+      setNameError("Tên là bắt buộc");
       return;
     }
     if (editing) {
@@ -73,22 +83,22 @@ export function ScenarioManager() {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Scenarios</CardTitle>
+            <CardTitle className="font-bold text-base">Kịch bản</CardTitle>
             <Button size="sm" onClick={openAdd}>
-              <Plus className="h-4 w-4 mr-1" /> Add Scenario
+              <Plus className="h-4 w-4 mr-1" /> Thêm kịch bản
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-3">
           {scenarios.map((sc) => (
             <div
               key={sc.id}
-              className="flex items-center justify-between rounded border px-3 py-2"
+              className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3"
             >
               <div>
                 <p className="text-sm font-medium">{sc.name}</p>
-                <p className="text-xs text-muted-foreground capitalize">
-                  {sc.strategy.type.replace(/-/g, " ")}
+                <p className="text-xs text-muted-foreground">
+                  {STRATEGY_LABELS[sc.strategy.type]}
                 </p>
               </div>
               <div className="flex gap-1">
@@ -119,16 +129,16 @@ export function ScenarioManager() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Scenario" : "New Scenario"}</DialogTitle>
+            <DialogTitle>{editing ? "Sửa kịch bản" : "Kịch bản mới"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1">
-              <Label htmlFor="scenario-name">Scenario Name</Label>
+              <Label htmlFor="scenario-name">Tên kịch bản</Label>
               <Input
                 id="scenario-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Repay 50M/year"
+                placeholder="Ví dụ: Trả 50M/năm"
               />
               {nameError && <p className="text-xs text-destructive">{nameError}</p>}
             </div>
@@ -136,9 +146,9 @@ export function ScenarioManager() {
           </div>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">Hủy</Button>
             </DialogClose>
-            <Button onClick={handleSave}>{editing ? "Save" : "Add"}</Button>
+            <Button onClick={handleSave}>{editing ? "Lưu" : "Thêm"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

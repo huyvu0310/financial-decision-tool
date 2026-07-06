@@ -52,48 +52,52 @@ export function InterestConfigForm() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Interest Configuration</CardTitle>
+      <CardHeader className="pb-4">
+        <CardTitle className="font-bold text-base">Cấu hình lãi suất</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Interest Type */}
-        <div className="space-y-1">
-          <Label>Interest Type</Label>
-          <Select
-            value={interest.type}
-            onValueChange={(v) => updateInterest({ type: v as InterestType })}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fixed">Fixed Rate</SelectItem>
-              <SelectItem value="fixed-then-floating">Fixed then Floating</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {/* Main fields inset well */}
+        <div className="rounded-xl border border-border bg-muted p-6 space-y-6">
+          {/* Interest Type */}
+          <div className="space-y-2">
+            <Label>Loại lãi suất</Label>
+            <Select
+              value={interest.type}
+              onValueChange={(v) => updateInterest({ type: v as InterestType })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fixed">Cố định</SelectItem>
+                <SelectItem value="fixed-then-floating">Cố định rồi thả nổi</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        {/* Fixed Rate (always shown) */}
-        <div className="space-y-1">
-          <Label htmlFor="fixed-rate">
-            {interest.type === "fixed" ? "Fixed Rate (% p.a.)" : "Fixed Rate Period (% p.a.)"}
-          </Label>
-          <Input
-            id="fixed-rate"
-            type="number"
-            min={0}
-            step={0.1}
-            defaultValue={interest.fixedRate}
-            onBlur={(e) => setRate(e.target.value)}
-          />
+          {/* Fixed Rate (always shown) */}
+          <div className="space-y-2">
+            <Label htmlFor="fixed-rate">
+              {interest.type === "fixed" ? "Lãi suất cố định (% năm)" : "Lãi suất cố định (% năm)"}
+            </Label>
+            <Input
+              id="fixed-rate"
+              type="number"
+              min={0}
+              step={0.1}
+              defaultValue={interest.fixedRate}
+              onBlur={(e) => setRate(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* Floating section */}
         {interest.type === "fixed-then-floating" && (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="fixed-months">Fixed Period (months)</Label>
+            {/* Fixed months + margin inset well */}
+            <div className="rounded-xl border border-border bg-muted p-6 grid grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="fixed-months">Số tháng cố định</Label>
                 <Input
                   id="fixed-months"
                   type="number"
@@ -102,8 +106,8 @@ export function InterestConfigForm() {
                   onBlur={(e) => setFixedMonths(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="margin">Margin above base rate (%)</Label>
+              <div className="space-y-2">
+                <Label htmlFor="margin">Biên độ trên lãi suất cơ sở (%)</Label>
                 <Input
                   id="margin"
                   type="number"
@@ -115,19 +119,19 @@ export function InterestConfigForm() {
               </div>
             </div>
 
-            {/* Base rate timeline */}
-            <div className="space-y-2">
+            {/* Base rate timeline inset well */}
+            <div className="rounded-xl border border-border bg-muted p-6 space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Base Rate Timeline</Label>
+                <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">Lịch lãi suất cơ sở</span>
                 <Button size="sm" variant="outline" onClick={addTimelineRow}>
-                  <Plus className="h-3 w-3 mr-1" /> Add Row
+                  <Plus className="h-3 w-3 mr-1" /> Thêm dòng
                 </Button>
               </div>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Effective Date</TableHead>
-                    <TableHead>Base Rate (% p.a.)</TableHead>
+                    <TableHead>Ngày hiệu lực</TableHead>
+                    <TableHead>Lãi suất cơ sở (% năm)</TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>

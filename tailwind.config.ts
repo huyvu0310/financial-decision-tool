@@ -56,11 +56,30 @@ const config: Config = {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        // Electric-blue gradient brand colors (the signature accent).
+        brand: {
+          DEFAULT: "#0052FF",
+          light: "#4D7CFF",
+        },
+      },
+      fontFamily: {
+        sans: ["var(--font-body)", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      boxShadow: {
+        // Minimalist Modern shadow scale + accent-tinted lift.
+        sm: "0 1px 3px rgba(0,0,0,0.06)",
+        md: "0 4px 6px rgba(0,0,0,0.07)",
+        lg: "0 10px 15px rgba(0,0,0,0.08)",
+        xl: "0 20px 25px rgba(0,0,0,0.1)",
+        accent: "0 4px 14px rgba(0,82,255,0.25)",
+        "accent-lg": "0 8px 24px rgba(0,82,255,0.35)",
       },
       keyframes: {
         "accordion-down": {
