@@ -420,7 +420,8 @@ Size: ~10–100 KB per user session.
 npm install
 
 # Dev server
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:4000 (port pinned: LocalStorage is per-origin,
+                   # so a drifting dev port would hide previously saved data)
 
 # Type check
 npm run typecheck
